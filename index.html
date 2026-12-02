@@ -222,7 +222,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-s
 
 <section class="feb-countdown" id="february2027Countdown" aria-label="February 2027 countdown">
  <div class="feb-countdown-inner">
-  <div class="feb-countdown-copy"><strong>⏳ February 2027 Countdown</strong><span id="febCountdownMessage">Countdown to 1 February 2027 · 12:00 AM IST</span></div>
+  <div class="feb-countdown-copy"><strong>⏳ February 2027 Countdown</strong><span id="febCountdownMessage">Countdown to 22 February 2027 · 12:00 AM IST</span></div>
   <div class="feb-countdown-units" aria-live="off">
    <div class="feb-countdown-unit"><span class="feb-countdown-number" id="febDays">--</span><span class="feb-countdown-label">Days</span></div>
    <div class="feb-countdown-unit"><span class="feb-countdown-number" id="febHours">--</span><span class="feb-countdown-label">Hours</span></div>
@@ -367,7 +367,7 @@ try{const response=await fetch('/api/maya',{method:'POST',headers:{'Content-Type
 /* FIXBYTE INDIA February 2027 live countdown (IST) */
 (function(){
  const root=document.getElementById('february2027Countdown');if(!root)return;
- const target=new Date('2027-02-01T00:00:00+05:30').getTime();
+ const target=new Date('2027-02-22T00:00:00+05:30').getTime();
  const el={days:document.getElementById('febDays'),hours:document.getElementById('febHours'),minutes:document.getElementById('febMinutes'),seconds:document.getElementById('febSeconds'),message:document.getElementById('febCountdownMessage')};
  function update(){
   const left=Math.max(0,target-Date.now()),total=Math.floor(left/1000);
@@ -375,7 +375,7 @@ try{const response=await fetch('/api/maya',{method:'POST',headers:{'Content-Type
   el.hours.textContent=String(Math.floor(total%86400/3600)).padStart(2,'0');
   el.minutes.textContent=String(Math.floor(total%3600/60)).padStart(2,'0');
   el.seconds.textContent=String(total%60).padStart(2,'0');
-  if(left<=0){el.message.textContent='February 2027 has arrived!';clearInterval(timer);}
+  if(left<=0){el.message.textContent='22 February 2027 has arrived!';clearInterval(timer);}
  }
  update();const timer=setInterval(update,1000);
 })();
