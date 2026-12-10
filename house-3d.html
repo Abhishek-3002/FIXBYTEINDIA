@@ -80,6 +80,27 @@ for(let f=0;f<2;f++){const base=levels[f];for(let i=0;i<14;i++){const x=-2.7+i*.
 for(let f=0;f<2;f++){const y=levels[f]+3.45;box(4,.22,2.5,floorMat,0,y,2.25)}
 // Exterior facade: cream parapets, decorative frames, gate, roof and solar panels
 for(let f=0;f<3;f++){const y=levels[f];box(13,.25,.55,cream,0,y+3.3,5.0);for(let x of [-5.8,5.8]){box(1.1,.9,.25,stone,x,y+3.75,5.05);box(.72,.52,.28,white,x,y+3.78,4.88)}}
+// Photo-matched Indian haveli-style front elevation: projecting balcony bays, framed doors and arch mouldings
+function archBand(cx,baseY,cz,rx,material){
+ const pts=[];for(let i=0;i<=24;i++){const a=Math.PI-(i/24)*Math.PI;pts.push(new THREE.Vector3(cx+Math.cos(a)*rx,baseY+Math.sin(a)*1.12,cz))}
+ const curve=new THREE.CatmullRomCurve3(pts);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.105,8,false),material);tube.castShadow=true;scene.add(tube);
+}
+for(let f=0;f<3;f++){
+ const y=levels[f];
+ box(13,.22,1.0,stone,0,y+3.02,4.75);box(13,.10,.78,white,0,y+3.17,4.78);
+ box(2.15,1.45,.18,stone,0,y+2.15,4.78);box(1.72,1.08,.12,cream,0,y+2.16,4.64);
+ for(let k=-2;k<=2;k++)box(.10,.86,.08,white,k*.31,y+2.16,4.55);
+ for(const x of [-4.5,3.8]){
+  box(1.05,2.05,.10,wood,x,y+1.45,4.55);box(.78,1.72,.035,mat(0x3c2419),x,y+1.45,4.48);
+  for(let k=-1;k<=1;k++)box(.055,1.62,.04,stone,x+k*.27,y+1.45,4.43);
+  box(1.18,.10,.14,white,x,y+.38,4.48);
+ }
+ archBand(-4.5,y+2.12,4.55,1.15,white);archBand(4.1,y+2.12,4.55,1.15,white);
+ for(const x of [-6.05,-5.45,5.45,6.05]){box(.34,1.0,.34,stone,x,y+3.72,4.85);box(.42,.12,.42,white,x,y+4.28,4.85)}
+}
+// Rooftop stair-head tower visible above the terrace, as in the reference photo
+box(2.0,1.9,2.0,cream,4.45,11.15,-2.0);box(2.35,.18,2.35,white,4.45,12.15,-2.0);
+box(2.2,.12,2.2,stone,4.45,10.22,-2.0);box(1.35,.95,.08,glass,4.45,11.12,-.96);box(1.48,.12,.12,white,4.45,11.66,-.91);
 box(13,.35,10,cream,0,10.25,0);box(4.2,.18,3.2,dark,1.5,10.5,-.8);for(let i=0;i<10;i++)box(.04,.05,3.1,rail,-.5+i*.45,10.62,-.8,false);
 for(let x of [-6.5,6.5])box(.2,10.5,.2,stone,x,5.1,5.3);
 for(let x=-6.3;x<=6.3;x+=.8){box(.055,1.8,.06,rail,x,.9,5.55,false)}
