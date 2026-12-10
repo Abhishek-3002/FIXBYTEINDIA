@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111827"><meta name="description" content="Walk through an interactive 3D concept of a multi-storey Indian home by FIXBYTE INDIA.">
+<title>3D House Walkthrough | FIXBYTE INDIA</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:rgba(15,23,42,.9);--line:#ffffff24;--accent:#8b6cff;--text:#f8fafc;--muted:#cbd5e1}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,system-ui,Arial,sans-serif;color:var(--text)}
+#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(16px);border-radius:16px;box-shadow:0 18px 55px #0006}
+.top{top:14px;left:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;max-width:calc(100% - 28px)}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#9a7bff,#5133c7);display:grid;place-items:center;font-size:22px;font-weight:900}
+.top strong{display:block;font-size:14px;letter-spacing:.2px}.top small{display:block;color:#c4b5fd;font-size:11px;margin-top:3px}
+.controls{right:14px;top:14px;width:190px;padding:12px;display:grid;gap:7px}
+button,select{font:inherit;color:var(--text);background:#ffffff12;border:1px solid var(--line);border-radius:10px;padding:10px 11px;cursor:pointer;font-size:12px;font-weight:700}
+button:hover,button.active{background:#7252e6;border-color:#a18bff}button:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
+.controls button{text-align:left;display:flex;align-items:center;gap:9px}.controls .hint{font-size:10px;line-height:1.5;color:var(--muted);padding:4px 3px}
+.bottom{left:50%;bottom:14px;transform:translateX(-50%);padding:9px;display:flex;gap:7px;max-width:calc(100% - 24px);overflow-x:auto}
+.bottom button{white-space:nowrap}.status{left:14px;bottom:14px;padding:10px 13px;font-size:11px;color:var(--muted);max-width:240px}
+.joystick{position:fixed;left:20px;bottom:80px;width:126px;height:126px;border-radius:50%;background:#0f172a9c;border:1px solid #ffffff55;display:none;touch-action:none}
+.stick{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#8b6cff;border:2px solid #d8ccff;box-shadow:0 4px 18px #0008}
+.looktip{position:fixed;right:16px;bottom:82px;font-size:10px;color:#e2e8f0;background:#0f172ac9;border:1px solid var(--line);padding:9px 11px;border-radius:10px;display:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b1020;z-index:10;font-weight:700}
+#loading span{display:block;color:#c4b5fd;font-size:12px;font-weight:500;margin-top:8px;text-align:center}
+@media(max-width:700px){.controls{top:82px;right:10px;width:150px;padding:8px}.controls button{padding:9px;font-size:11px}.controls .hint{display:none}.top{top:10px;left:10px}.top strong{font-size:12px}.bottom{bottom:10px}.status{left:10px;bottom:154px;font-size:10px;max-width:170px}.joystick{display:block}.looktip{display:block}.top{max-width:calc(100% - 20px)}}
+</style>
+</head>
+<body>
+<div id="scene"></div><div id="loading">Building your 3D home…<span>First-person walkthrough · Approximate concept model</span></div>
+<div class="panel top"><div class="logo">F</div><div><strong>FIXBYTE INDIA · 3D HOUSE</strong><small>Walk inside • Explore floors • 360° view</small></div></div>
+<div class="panel controls">
+<button id="walk" class="active">🚶 First-person walk</button><button id="orbit">🔄 360° exterior view</button><button id="topview">▦ Top view</button><button id="day">☀ Day / night</button><button id="reset">⌂ Reset position</button>
+<div class="hint">Desktop: WASD / arrow keys to move, mouse to look, Space to rise on steps. Mobile: left joystick to move, drag the right side to look.</div>
+</div>
+<div class="panel bottom"><button data-floor="0" class="active">Ground floor</button><button data-floor="1">First floor</button><button data-floor="2">Second floor</button><button data-floor="3">Roof terrace</button></div>
+<div class="panel status" id="status">Loading 3D scene…</div>
+<div class="joystick" id="joystick"><div class="stick" id="stick"></div></div><div class="looktip">Drag screen to look around</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('scene'),status=document.getElementById('status'),loading=document.getElementById('loading');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xaec8df);scene.fog=new THREE.Fog(0xaec8df,35,100);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);camera.position.set(0,1.7,12);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7b6b5c,2.0));const sun=new THREE.DirectionalLight(0xffedcf,3.1);sun.position.set(-12,24,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(color,rough=.82,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const cream=mat(0xe8d8bb),stone=mat(0xd8c5a5),white=mat(0xf3ead9),dark=mat(0x202936,.5),rail=mat(0x171e27,.35,.45),glass=new THREE.MeshStandardMaterial({color:0x9fc8dc,metalness:.35,roughness:.18,transparent:true,opacity:.48}),wood=mat(0x75482d),floorMat=mat(0xcab99e),green=mat(0x3f7149),ground=mat(0x9c9b8d);
+function box(w,h,d,m,x,y,z,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+function cylinder(rt,rb,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,16),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function railLine(x1,y1,z1,x2,y2,z2,r=.045){const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2),dir=new THREE.Vector3().subVectors(b,a);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),8),rail);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());scene.add(o)}
+// Site, approach ramp and boundary
+box(70,.3,70,ground,0,-.25,0,false);
+box(17,.45,13,mat(0xaaa9a3),0,0,-1,false);
+for(let i=0;i<8;i++)box(12,.12,.42,mat(0x343b43),0,.28,-7+i*.62,false);
+box(18,.45,.5,dark,0,.3,-8.4);
+for(let x=-8.2;x<=8.2;x+=.7)box(.055,1.5,.06,rail,x,1,-8.2,false);
+box(17,.55,.4,stone,0,.2,5.6);
+for(let x=-8;x<=8;x+=4){box(.24,1.2,.25,stone,x,.85,5.6)}
+// House floors: three levels, open-front cutaway so rooms remain visible
+const W=13,D=10,levels=[0,3.45,6.9];
+for(let f=0;f<3;f++){const y=levels[f];box(W,.28,D,floorMat,0,y,0);box(W,.18,D,cream,0,y+3.05,0);
+ // rear and side walls, front remains open for the walkthrough
+ box(W,2.95,.22,cream,0,y+1.6,-4.9);box(.22,2.95,D,cream,-6.4,y+1.6,0);box(.22,2.95,D,cream,6.4,y+1.6,0);
+ // partitions create living room, bedroom, kitchen / bathroom zones
+ box(.16,2.7,4.1,white,-1.3,y+1.5,-2.65);box(4.1,2.7,.16,white,3.1,y+1.5,-1.0);
+ // windows and wood door panels on rear wall
+ for(let x=-4.7;x<=4.8;x+=3.2){box(1.35,1.2,.09,glass,x,y+1.85,-4.76);box(1.48,.08,.13,wood,x,y+1.18,-4.7);box(1.48,.08,.13,wood,x,y+2.5,-4.7)}
+ // front columns and balcony fascia
+ for(let x of [-5.9,-2.1,2.1,5.9]){cylinder(.16,.19,3.05,white,x,y+1.55,4.55);box(.35,.16,.35,stone,x,y+3.12,4.55)}
+ box(13,.18,.55,stone,0,y+3.2,4.7);
+ for(let x=-6;x<=6;x+=.45)box(.045,.62,.045,rail,x,y+3.55,4.92,false);
+ box(13,.07,.07,rail,0,y+3.87,4.92,false);
+ // room furnishings (concept layout)
+ if(f===0){box(2.7,.5,1.15,mat(0x8d715a),-4,y+.48,1.8);box(2.6,.12,1.1,mat(0xe5d9c8),-4,y+.78,1.8);box(1.3,.8,.65,wood,3.7,y+.45,-2.4);box(2.2,.12,1.2,mat(0xb7a58d),3.7,y+.92,-2.4)}
+ if(f===1){box(2.4,.35,1.6,mat(0x9a806b),-4.2,y+.35,-2);box(2.2,.15,1.5,mat(0xf0e6d7),-4.2,y+.58,-2);box(1.5,.85,.7,wood,3.8,y+.45,-2.5)}
+ if(f===2){box(2.5,.3,1.3,mat(0x9a806b),-4,y+.3,-2);box(2.4,.12,1.2,mat(0xe8dfd0),-4,y+.5,-2)}
+}
+// Staircases: visible stepped flights along right side; open landings connect each floor
+for(let f=0;f<2;f++){const base=levels[f];for(let i=0;i<14;i++){const x=-2.7+i*.36;const y=base+i*.225;box(.42,.24,2.1,stone,x,y,2.25);}}
+for(let f=0;f<2;f++){const y=levels[f]+3.45;box(4,.22,2.5,floorMat,0,y,2.25)}
+// Exterior facade: cream parapets, decorative frames, gate, roof and solar panels
+for(let f=0;f<3;f++){const y=levels[f];box(13,.25,.55,cream,0,y+3.3,5.0);for(let x of [-5.8,5.8]){box(1.1,.9,.25,stone,x,y+3.75,5.05);box(.72,.52,.28,white,x,y+3.78,4.88)}}
+box(13,.35,10,cream,0,10.25,0);box(4.2,.18,3.2,dark,1.5,10.5,-.8);for(let i=0;i<10;i++)box(.04,.05,3.1,rail,-.5+i*.45,10.62,-.8,false);
+for(let x of [-6.5,6.5])box(.2,10.5,.2,stone,x,5.1,5.3);
+for(let x=-6.3;x<=6.3;x+=.8){box(.055,1.8,.06,rail,x,.9,5.55,false)}
+box(5,.08,.2,rail,0,1.8,5.55,false);box(5,1.8,.12,dark,-2.5,.95,5.55);box(5,1.8,.12,dark,2.5,.95,5.55);
+for(let x=-4.2;x<=4.2;x+=.7)box(.07,1.4,.08,rail,x,.9,5.48,false);
+for(let i=0;i<5;i++){box(.08,.08,1.1,rail,-2.5+i*.22,1.0,5.35,false);box(.08,.08,1.1,rail,2.5+i*.22,1.0,5.35,false)}
+// Trees and planter pots
+function tree(x,z){cylinder(.13,.2,2.3,wood,x,1.15,z);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.1,12,10),green);crown.position.set(x,2.8,z);crown.castShadow=true;scene.add(crown)}
+tree(-9,1);tree(9,2);tree(-8,-7);tree(10,-7);
+for(const [x,z] of [[-5,3],[5,3],[-4.5,-3],[4.5,-3]]){box(.8,.4,.8,stone,x,.2,z);const p=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),green);p.position.set(x,.7,z);scene.add(p)}
+// solar panels
+for(let i=0;i<5;i++){const p=box(1.05,.08,2.3,mat(0x182c48,.25,.5),-1.2+i*1.05,10.95,-1.4);p.rotation.x=-.12}
+let yaw=0,pitch=0,mode='walk',night=false,keys={},move={x:0,y:0},drag=null,orbitAngle=0;
+const start={x:0,y:1.7,z:10.8};camera.position.set(start.x,start.y,start.z);
+function setMode(m){mode=m;document.getElementById('walk').classList.toggle('active',m==='walk');document.getElementById('orbit').classList.toggle('active',m==='orbit');document.getElementById('topview').classList.toggle('active',m==='top');status.textContent=m==='walk'?'Walk mode: explore the rooms and stairs.':m==='orbit'?'360° view: drag to rotate around the house.':'Top view: inspect the floor layout.';if(m==='top'){camera.position.set(0,24,1);camera.lookAt(0,2,0)}else if(m==='orbit'){camera.position.set(0,9,20);camera.lookAt(0,4,0)}else{camera.position.set(start.x,start.y,start.z);camera.rotation.set(0,0,0);yaw=0;pitch=0}}
+document.getElementById('walk').onclick=()=>setMode('walk');document.getElementById('orbit').onclick=()=>setMode('orbit');document.getElementById('topview').onclick=()=>setMode('top');document.getElementById('reset').onclick=()=>setMode('walk');
+document.getElementById('day').onclick=()=>{night=!night;scene.background=new THREE.Color(night?0x101a36:0xaec8df);scene.fog.color.copy(scene.background);sun.intensity=night?.35:3.1;scene.add(new THREE.AmbientLight(night?0x9aaeff:0xffffff,night?1.3:0));status.textContent=night?'Night lighting enabled.':'Day lighting enabled.'};
+document.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>{const f=Number(b.dataset.floor);document.querySelectorAll('[data-floor]').forEach(x=>x.classList.toggle('active',x===b));setMode('walk');camera.position.set(f===3?0:0,levels[Math.min(f,2)]+1.7,f===3?8:2.8);status.textContent=['Ground floor','First floor','Second floor','Roof terrace'][f]+' selected.';});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase()))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('click',()=>{if(mode==='walk'&&innerWidth>700&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock()});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&mode==='walk'){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.35,Math.min(1.35,pitch));camera.rotation.set(pitch,yaw,0,'YXZ')}});
+renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1&&e.touches[0].clientX>innerWidth*.38)drag={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(drag&&e.touches.length===1&&mode==='walk'){const t=e.touches[0];yaw-=(t.clientX-drag.x)*.006;pitch-=(t.clientY-drag.y)*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch));camera.rotation.set(pitch,yaw,0,'YXZ');drag={x:t.clientX,y:t.clientY}}},{passive:true});
+renderer.domElement.addEventListener('touchend',()=>drag=null);
+const joy=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null;
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform='translate('+dx+'px,'+dy+'px)';move.x=dx/max;move.y=dy/max}
+function releaseJoy(){joyId=null;move.x=0;move.y=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',releaseJoy);joy.addEventListener('pointercancel',releaseJoy);
+function floorHeight(x,z){let base=0;if(x>-3&&x<2.5&&z>1.2&&z<3.4){const step=Math.max(0,Math.min(14,Math.floor((x+3)/.36)));base=step*.225}if(camera.position.y>4.7&&x>-3&&x<2.5&&z>1.2&&z<3.4)base+=3.45;return base+1.7}
+function animate(){requestAnimationFrame(animate);if(mode==='orbit'){orbitAngle+=.0018;camera.position.set(Math.sin(orbitAngle)*20,8,Math.cos(orbitAngle)*20);camera.lookAt(0,4,0)}
+if(mode==='walk'){const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-move.y;const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;const speed=.105;const dir=new THREE.Vector3(side,0,-forward).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.x=Math.max(-5.9,Math.min(5.9,camera.position.x+dir.x*speed));camera.position.z=Math.max(-4.2,Math.min(5.1,camera.position.z+dir.z*speed));const fh=floorHeight(camera.position.x,camera.position.z);camera.position.y+=(fh-camera.position.y)*.22;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
+renderer.render(scene,camera)}animate();loading.style.display='none';
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script>
+</body></html>
